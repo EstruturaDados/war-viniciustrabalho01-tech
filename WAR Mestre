@@ -1,0 +1,181 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <locale.h>
+
+#define TOTAL_TERRITORIOS 5
+#define MISAO_CONQUISTAR_3 1
+#define MISAO_DESTRUIR_VERDE 2
+
+typedef struct {
+    char nome[30];
+    char cor[10];
+    int tropas;
+} Territorio;
+
+// Inicializa os territórios com nomes, cores e tropas aleatórias
+void inicializarTerritorios(Territorio* territorios) {
+    const char* nomes[] = {"Brasil", "Argentina", "Canadá", "Egito", "Japão"};
+    const char* cores[] = {"Verde", "Azul", "Vermelho", "Amarelo", "Roxo"};
+
+    for (int i = 0; i < TOTAL_TERRITORIOS; i++) {
+        strcpy(territorios[i].nome, nomes[i]);
+        strcpy(territorios[i].cor, cores[i]);
+        territorios[i].tropas = rand() % 6 + 5; // 5 a 10 tropas
+    }
+}
+
+// Exibe todos os territórios
+void exibirMapa(const Territorio* territorios) {
+    printf("\n=== MAPA ATUAL ===\n");
+    for (int i = 0; i < TOTAL_TERRITORIOS; i++) {
+        printf("Território %d: %s", i + 1, territorios[i].nome);
+        printf(" | Cor: %s", territorios[i].cor);
+        printf(" | Tropas: %d\n", territorios[i].tropas);
+    }
+    printf("-----------------------------\n");
+}
+
+// Simula batalha entre dois territórios
+void simularBatalha(Territorio* territorios, int atacante, int defensor, int* conquistas) {
+    if (atacante == defensor) {
+        printf("Um território não pode atacar a si mesmo!\n");
+        return;
+    }
+
+    if (territorios[atacante].tropas < 1) {
+        printf("O atacante não possui tropas suficientes!\n");
+        return;
+    }
+
+    printf("\nBATALHA: %s x %s\n", territorios[atacante].nome, territorios[defensor].nome);
+
+    int dadoAtacante = rand() % 6 + 1;
+    int dadoDefensor = rand() % 6 + 1;
+
+    printf("Dado atacante: %d\n", dadoAtacante);
+    printf("Dado defensor: %d\n", dadoDefensor);
+
+    if (dadoAtacante >= dadoDefensor) {
+        territorios[defensor].tropas--;
+
+        printf("Atacante venceu!\n");
+
+        if (territorios[defensor].tropas <= 0) {
+            printf(">>> Território conquistado por %s!\n", territorios[atacante].cor);
+
+            strcpy(territorios[defensor].cor, territorios[atacante].cor);
+            territorios[defensor].tropas = 1;
+            territorios[atacante].tropas--;
+
+            (*conquistas)++;
+        }
+
+    } else {
+        printf("Defensor resistiu. Tropas do atacante reduzidas.\n");
+        territorios[atacante].tropas--;
+    }
+}
+
+// Verifica o progresso da missão
+void verificarMissao(int tipoMissao, const Territorio* territorios, const char* corJogador, int conquistas) {
+    if (tipoMissao == MISAO_CONQUISTAR_3) {
+        if (conquistas >= 3) {
+            printf("🎉 Missão concluída: Você conquistou 3 territórios!\n");
+        } else {
+            printf("Missão: Conquistar 3 territórios. Progresso: %d/3\n", conquistas);
+        }
+
+    } else if (tipoMissao == MISAO_DESTRUIR_VERDE) {
+        int vivos = 0;
+        for (int i = 0; i < TOTAL_TERRITORIOS; i++) {
+            if (strcmp(territorios[i].cor, "Verde") == 0) {
+                vivos++;
+            }
+        }
+        if (vivos == 0) {
+            printf("🎉 Missão concluída: O exército Verde foi destruído!\n");
+        } else {
+            printf("Missão: Eliminar o exército Verde. Territórios restantes: %d\n", vivos);
+        }
+    }
+}
+
+// Mostra o menu principal
+void mostrarMenu() {
+    printf("\n=== MENU ===\n");
+    printf("1 - Atacar\n");
+    printf("2 - Verificar Missão\n");
+    printf("0 - Sair\n");
+    printf("Escolha: ");
+}
+
+int main() {
+    setlocale(LC_ALL, "");
+    srand(time(NULL));
+
+    Territorio* territorios = (Territorio*) calloc(TOTAL_TERRITORIOS, sizeof(Territorio));
+    if (!territorios) {
+        printf("Erro de memória.\n");
+        return 1;
+    }
+
+    inicializarTerritorios(territorios);
+
+    int tipoMissao = rand() % 2 + 1; // 1 ou 2
+    char corJogador[10];
+    int conquistas = 0;
+
+    printf("=== BEM-VINDO AO WAR: NÍVEL MESTRE ===\n");
+
+    printf("Digite sua cor de exército (ex: Azul): ");
+    getchar();  // ✅ limpa o \n que pode estar no buffer
+    fgets(corJogador, sizeof(corJogador), stdin);
+    corJogador[strcspn(corJogador, "\n")] = '\0'; // remove \n final
+
+    printf("Missão recebida: ");
+    if (tipoMissao == MISAO_CONQUISTAR_3) {
+        printf("Conquistar 3 territórios!\n");
+    } else {
+        printf("Destruir o exército Verde!\n");
+    }
+
+    int opcao;
+    do {
+        exibirMapa(territorios);
+        mostrarMenu();
+        scanf("%d", &opcao);
+        getchar(); // limpa o \n após scanf
+
+        if (opcao == 1) {
+            int at, def;
+
+            printf("Escolha o território atacante (1 a 5): ");
+            scanf("%d", &at);
+            printf("Escolha o defensor (1 a 5): ");
+            scanf("%d", &def);
+            getchar(); // limpa o \n
+
+            if (at < 1 || at > 5 || def < 1 || def > 5) {
+                printf("Entrada inválida.\n");
+                continue;
+            }
+
+            if (strcmp(territorios[at - 1].cor, corJogador) != 0) {
+                printf("Você só pode atacar com territórios da sua cor (%s).\n", corJogador);
+                continue;
+            }
+
+            simularBatalha(territorios, at - 1, def - 1, &conquistas);
+
+        } else if (opcao == 2) {
+            verificarMissao(tipoMissao, territorios, corJogador, conquistas);
+        }
+
+    } while (opcao != 0);
+
+    printf("\nJogo encerrado.\n");
+    free(territorios);
+    return 0;
+}

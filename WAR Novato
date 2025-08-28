@@ -1,0 +1,42 @@
+#include <stdio.h>
+#include <locale.h>
+
+
+//DEFINIÇÃO DE ESTRUTURA
+struct Territorio {
+    char nome[30];
+    char cor[10];
+    int tropas;
+};
+//FUNÇÃO PRINCIPAL
+int main() {
+    setlocale(LC_ALL, ""); // Suporte a acentuação
+//CADASTRO DOS TERRITÓRIOS 
+    struct Territorio territorios[5];
+
+    for (int i = 0; i < 5; i++) {
+        printf("Cadastro do território:\n", i + 1);
+
+        printf("Nome: ");
+        fgets(territorios[i].nome, sizeof(territorios[i].nome), stdin);
+
+        printf("Cor do exército: ");
+        fgets(territorios[i].cor, sizeof(territorios[i].cor), stdin);
+
+        printf("Quantidade de tropas: ");
+        scanf("%d", &territorios[i].tropas);
+        getchar();
+        printf("\n");
+    }
+
+    printf("\n=== DADOS DOS TERRITÓRIOS ===\n");
+    for (int i = 0; i < 5; i++) {
+        printf("Território %d\n", i + 1);
+        printf("Nome: %s", territorios[i].nome);
+        printf("Cor do Exército: %s", territorios[i].cor);
+        printf("Tropas: %d\n", territorios[i].tropas);
+        printf("-----------------------------\n");
+    }
+
+    return 0;
+}
